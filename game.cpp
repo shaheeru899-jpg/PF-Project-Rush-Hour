@@ -69,7 +69,22 @@ void SetCanvasSize(int width, int height) {
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
 void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+    
+    //general formula DrawSquare(x , y , size , color)
+
+    // Taxi Body
+    DrawSquare(carX, carY, 60, colors[YELLOW]); //carX , carY to basically specify that particular x and y.
+    
+    // Taxi roof
+    DrawSquare(carX + 10, carY + 55, 40, colors[YELLOW]);
+
+    // Window
+    DrawSquare(carX + 15, carY + 60, 30, colors[LIGHT_BLUE]);
+    
+    // Tier
+    DrawSquare(carX + 5, carY - 5,12,colors[BLACK]);
+    DrawSquare(carX + 43 , carY -5, 12, colors[BLACK]);
+
 }
 
 
@@ -108,45 +123,23 @@ void moveDemoCar() {
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
 void GameDisplay() {
+    //This function runs 60 times per second and make the display.
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
     // All values are between 0.0 (dark) and 1.0 (bright).
     // Currently set to solid black.
     glClearColor(0.0, 0.0, 0.0, 1.0);
-    glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+    glClear(GL_COLOR_BUFFER_BIT); // clears the previous screen as well
+      // apply the background color
 
-    // --- Draw game objects ---
-
-    // A red square near the bottom center (x=400, y=20, size=40)
-    DrawSquare(400, 20, 40, colors[RED]);
-
-    // A green square in the middle area
-    DrawSquare(250, 250, 20, colors[GREEN]);
+    
+    
 
     // Display the player's score in the top-left area
     DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
 
-    // A triangle: three corner points, then a color
-    DrawTriangle(300, 450,   // vertex 1 (x1, y1)
-                 340, 450,   // vertex 2 (x2, y2)
-                 320, 490,   // vertex 3 (x3, y3)
-                 colors[MISTY_ROSE]);
-
-    // A vertical line from (550, 50) to (550, 480) with thickness 10
-    DrawLine(550, 50, 550, 480, 10, colors[MISTY_ROSE]);
-
-    // Three red circles in a row (like traffic lights or lives)
-    DrawCircle(50, 670, 10, colors[RED]);
-    DrawCircle(70, 670, 10, colors[RED]);
-    DrawCircle(90, 670, 10, colors[RED]);
-
-    // Some rounded rectangles – (x, y, width, height, color, corner_radius)
-    DrawRoundRect(500, 200,  50, 100, colors[DARK_SEA_GREEN],   70);
-    DrawRoundRect(100, 200, 100,  50, colors[DARK_OLIVE_GREEN],  20);
-    DrawRoundRect(100, 100,  50, 100, colors[DARK_OLIVE_GREEN],  30);
-    DrawRoundRect(200, 100, 100,  50, colors[LIME_GREEN],        40);
-    DrawRoundRect(350, 100, 100,  50, colors[LIME_GREEN],        20);
-
+   
+   
     // Draw the player's car
     drawCar();
 
