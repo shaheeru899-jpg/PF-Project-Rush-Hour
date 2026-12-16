@@ -33,7 +33,7 @@ using namespace std;
 // Position of the player's car (x = horizontal, y = vertical).
 // (0, 0) is the bottom-left corner of the window.
 int carX = 400;
-int carY = 400;
+int carY = 100;
 
 // The player's score (increases as the game progresses).
 int score = 0;
@@ -42,6 +42,10 @@ int score = 0;
 // true  -> moving left
 // false -> moving right
 bool movingLeft = true;
+// --- Day 4 - Traffic Cars ---
+int trafficX[3] = {200 , 500 , 800}; //left , middle4 , right
+int trafficY[3] = {900 , 1200 , 1000}; // one by one 1200 would be in last
+int trafficSpeed = 15; // pixles 
 
 
 // ============================================================
@@ -70,7 +74,7 @@ void SetCanvasSize(int width, int height) {
 // ============================================================
 void drawCar() {
     
-    //general formula DrawSquare(x , y , size , color)
+    //general formula DrawSquare(x , y , size(in pixles) , color)
 
     // Taxi Body
     DrawSquare(carX, carY, 60, colors[YELLOW]); //carX , carY to basically specify that particular x and y.
@@ -85,6 +89,33 @@ void drawCar() {
     DrawSquare(carX + 5, carY - 5,12,colors[BLACK]);
     DrawSquare(carX + 43 , carY -5, 12, colors[BLACK]);
 
+}
+void drawTraffic(){
+    for(int i=0; i<3 ; i++){
+        // same as we draw the car in drawcar() like body , roof , windows and tiers.
+        
+        DrawSquare(trafficX[i],trafficY[i], 60 ,colors[RED]);//Main body
+        DrawSquare(trafficX[i] + 10 , trafficY[i] + 55 , 40 , colors[RED]);//Roof
+        DrawSquare(trafficX[i] + 15 , trafficY[i] + 60 , 30, colors[WHITE]);//wimdow
+        DrawSquare(trafficX[i] + 5 , trafficY[i] - 5, 12 , colors[BLACK]); //wheels
+        DrawSquare(trafficX[i] + 43, trafficY[i] - 5 , 12 , colors[BLACK]);
+
+    }
+}
+void moveTraffic(){
+    for(int i = 0; i < 3; i++){
+        trafficY[i] -= trafficSpeed; // neeechy aaty  jana
+        if (trafficY[i] < -70) {  // again restoration of the traffic
+            trafficY[i] = 900 + (i*200);
+        }
+        if (carX < trafficX[i] + 60 && carX + 60 > trafficX[i] &&
+    carY < trafficY[i] + 60 && carY + 60 > trafficY[i]) {// collision.. 
+            cout<< "CRASH!" << endl; // carx=left , carx+60=right means dono conditions jb true hongi tb collision ho jaye gi.
+            carX = 400;
+            carY = 100;
+            trafficY[i] = 900;
+        }
+    }
 }
 
 
@@ -142,6 +173,7 @@ void GameDisplay() {
    
     // Draw the player's car
     drawCar();
+    drawTraffic();
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -219,7 +251,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
 void Timer(int unused) {
 
     // Move the demo car back and forth automatically
-    moveDemoCar();
+    moveTraffic();
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
