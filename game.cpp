@@ -46,6 +46,9 @@ bool movingLeft = true;
 int trafficX[3] = {200 , 500 , 800}; //left , middle4 , right
 int trafficY[3] = {900 , 1200 , 1000}; // one by one 1200 would be in last
 int trafficSpeed = 15; // pixles 
+int lives = 3; // lives in game
+bool gameOver = false; // if it becomes true game would end.
+// if these two weren't added then game would never meet its end!!
 
 
 // ============================================================
@@ -103,17 +106,28 @@ void drawTraffic(){
     }
 }
 void moveTraffic(){
+    if (gameOver==true){
+        return; // means all traffic and everything restored
+    }
     for(int i = 0; i < 3; i++){
         trafficY[i] -= trafficSpeed; // neeechy aaty  jana
         if (trafficY[i] < -70) {  // again restoration of the traffic
             trafficY[i] = 900 + (i*200);
+            score += 1; // score will also be increased by one!
         }
         if (carX < trafficX[i] + 60 && carX + 60 > trafficX[i] &&
     carY < trafficY[i] + 60 && carY + 60 > trafficY[i]) {// collision.. 
             cout<< "CRASH!" << endl; // carx=left , carx+60=right means dono conditions jb true hongi tb collision ho jaye gi.
+            lives -= 1; //aik life bhi kam
+            cout<<"Lives left = " << lives << endl; // lives decreased by one.
             carX = 400;
             carY = 100;
             trafficY[i] = 900;
+            if(lives<=0){
+                gameOver=true; // game khatam
+                cout<<" GAME OVER! Final score = "<<score<<endl; // Game Over displayed!
+                
+            }
         }
     }
 }
@@ -168,6 +182,16 @@ void GameDisplay() {
 
     // Display the player's score in the top-left area
     DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
+
+    //util.h includes DrawString function!
+    DrawString(400,800,"Lives =" + Num2Str(lives),colors[MISTY_ROSE]);//Num2Str = Number ko text(string) mai badal do!
+    if(gameOver==true){
+        DrawString(350,450,"GAME OVER!",colors[RED]);
+        DrawString(300,400,"Final Score = " + Num2Str(score),colors[WHITE]);
+        DrawString(280,350,"Press R to Restart",colors[YELLOW]);
+        //The ending text will be appeared 
+
+ }
 
    
    
@@ -227,6 +251,19 @@ void PrintableKeys(unsigned char key, int x, int y) {
     // Press 'b' or 'B' to place a bomb (placeholder – add your logic here)
     if (key == 'b' || key == 'B') {
         cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
+    }
+    if(key == 'r' || key == 'R'){
+        if(gameOver == true){
+            score = 0;
+            lives = 3;
+            gameOver= false;
+            carX = 400;
+            carY = 100;
+            trafficY[0]=900;
+            trafficY[1]= 1200;
+            trafficY[2]= 1000;
+            cout<<"Game Restarted!"<<endl;
+         }
     }
 
     glutPostRedisplay();    // redraw the screen after the key press
