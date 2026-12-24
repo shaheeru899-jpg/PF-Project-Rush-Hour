@@ -35,13 +35,24 @@ using namespace std;
 int carX = 400;
 int carY = 100;
 
+//============= 20x20 board
+
+const int ROWS = 20;
+const int COLS = 20; // 20 rows and 20 columns
+const int CELL = 40; //Each cell is of 40 pixles
+int taxiRow = 0; //Row of the taxi
+int taxiCol = 0; //Column of taxi means TOP-LEFT
+int board[20][20]; //20x20 board 0=road 1=building
+
+
+
 // The player's score (increases as the game progresses).
 int score = 0;
 
 // Controls which direction the demo car is moving.
 // true  -> moving left
 // false -> moving right
-bool movingLeft = true;
+
 // --- Day 4 - Traffic Cars ---
 int trafficX[3] = {200 , 500 , 800}; //left , middle4 , right
 int trafficY[3] = {900 , 1200 , 1000}; // one by one 1200 would be in last
@@ -68,6 +79,52 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
+void makeBoard(){
+    const char* layout[20] = {
+        "00000000000000000000",
+        "00011100000001110000",
+        "00000000000000000000",
+        "01110000000110000010",
+        "00000000000000000010",
+        "00000011110000000000",
+        "00000000000001100000",
+        "00011000000000000000",
+        "00000000000111000000",
+        "00000000000000000000",
+        "00000111000000001100",
+        "00000000000000000000",
+        "01100000001110000000",
+        "00000000000000011100",
+        "00000000000000000000",
+        "00001110000000110000",
+        "00000000000000000000",
+        "01110000000011100000",
+        "00000000000000000000",
+        "00000011100000000000"
+    };
+    for(int r = 0; r < ROWS; r++){
+        for(int c = 0; c < COLS;c++){
+            if(layout[r][c] == '1') //means if row and column dabba is one so waha pr building aaye ga 
+            board[r][c] = 1; //means Building
+            else
+            board[r][c] = 0; //means road
+        }
+    }
+}
+void drawBoard(){
+    for(int r = 0; r < ROWS; r++){
+        for(int c =0; c < COLS; c++){ //to draw those 400 boxes again
+            int x = c * CELL; //to convert columns into pixels 0=0pixel, 1 = 40, 2=80 ... and so on
+            int y = 800 - (r + 1) * CELL; //we subtracted to show the Row 0 on top
+            if(board[r][c] == 0)
+            DrawSquare(x,y,CELL,colors[WHITE]); // if box is zero so we will create a white road
+            else
+            DrawSquare(x,y,CELL,colors[BLACK]); //Black box means building
+
+        }
+    }
+}
+
 
 // ============================================================
 //  drawCar
@@ -76,21 +133,10 @@ void SetCanvasSize(int width, int height) {
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
 void drawCar() {
-    
-    //general formula DrawSquare(x , y , size(in pixles) , color)
-
-    // Taxi Body
-    DrawSquare(carX, carY, 60, colors[YELLOW]); //carX , carY to basically specify that particular x and y.
-    
-    // Taxi roof
-    DrawSquare(carX + 10, carY + 55, 40, colors[YELLOW]);
-
-    // Window
-    DrawSquare(carX + 15, carY + 60, 30, colors[LIGHT_BLUE]);
-    
-    // Tier
-    DrawSquare(carX + 5, carY - 5,12,colors[BLACK]);
-    DrawSquare(carX + 43 , carY -5, 12, colors[BLACK]);
+    int x =taxiCol * CELL;
+    int y = 800 - (taxiRow + 1) * CELL;
+    DrawSquare(x, y, CELL, colors[YELLOW]);
+    DrawSquare(x + 10, y + 10, 20, colors[LIGHT_BLUE]);
 
 }
 void drawTraffic(){
@@ -141,19 +187,6 @@ void moveTraffic(){
 //  This is just an example – you can replace it with your
 //  own movement logic.
 // ============================================================
-void moveDemoCar() {
-    if (movingLeft) {
-        carX -= 10;             // move left by 10 pixels
-        if (carX < 100) {
-            movingLeft = false; // reverse direction at the left edge
-        }
-    } else {
-        carX += 10;             // move right by 10 pixels
-        if (carX > 900) {
-            movingLeft = true;  // reverse direction at the right edge
-        }
-    }
-}
 
 
 // ============================================================
@@ -193,11 +226,11 @@ void GameDisplay() {
 
  }
 
-   
+    drawBoard();
    
     // Draw the player's car
     drawCar();
-    drawTraffic();
+    
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -213,22 +246,24 @@ void GameDisplay() {
 //  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
-void NonPrintableKeys(int key, int x, int y) {
+void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mouse ki jagha
+                 
+    int newRow = taxiRow;
+    int newCol = taxiCol;
+    if(key == GLUT_KEY_LEFT)
+    newCol--; //column kam ho kam ho jaye ga
+    if(key == GLUT_KEY_RIGHT)
+    newCol++;
+    else if(key == GLUT_KEY_UP)
+    newRow--;
+     else if(key == GLUT_KEY_DOWN)
+    newRow++;
+    if(newRow >= 0 && newRow < ROWS && newCol >= 0 && newCol < COLS)
+    if(board[newRow][newCol]==0){
+        taxiRow = newRow;
+        taxiCol = newCol; //move only if there is neither the grid ends nor the building comes  
+    }glutPostRedisplay();
 
-    if (key == GLUT_KEY_LEFT) {
-        carX -= 10;         // move car left
-    }
-    else if (key == GLUT_KEY_RIGHT) {
-        carX += 10;         // move car right
-    }
-    else if (key == GLUT_KEY_UP) {
-        carY += 10;         // move car up
-    }
-    else if (key == GLUT_KEY_DOWN) {
-        carY -= 10;         // move car down
-    }
-
-    glutPostRedisplay();    // redraw the screen after the key press
 }
 
 
@@ -287,8 +322,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // ============================================================
 void Timer(int unused) {
 
-    // Move the demo car back and forth automatically
-    moveTraffic();
+    
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
@@ -383,6 +417,8 @@ int main(int argc, char* argv[]) {
     glutPassiveMotionFunc(MouseMoved);      // mouse movement (no button held)
     glutMotionFunc(MousePressedAndMoved);   // mouse movement (button held down)
     glutTimerFunc(100, Timer, 0);           // start the timer (fires every 100 ms)
+
+    makeBoard();
 
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
