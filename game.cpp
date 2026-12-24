@@ -42,6 +42,12 @@ const int COLS = 20; // 20 rows and 20 columns
 const int CELL = 40; //Each cell is of 40 pixles
 int taxiRow = 0; //Row of the taxi
 int taxiCol = 0; //Column of taxi means TOP-LEFT
+int passRow = 5;
+int passCol = 5; //location of passenger
+bool hasPassenger = false; //koi passenger betha hai ya nhi 
+bool isYellowTaxi = true; // initially taxi is yellow
+int destRow = 15;
+int destCol = 16; // use kaha ddrop krna uski location hai yh
 int board[20][20]; //20x20 board 0=road 1=building
 
 
@@ -80,7 +86,7 @@ void SetCanvasSize(int width, int height) {
 }
 
 void makeBoard(){
-    const char* layout[20] = {
+    const char* layout[20] = { //20 constant lines 
         "00000000000000000000",
         "00011100000001110000",
         "00000000000000000000",
@@ -135,9 +141,55 @@ void drawBoard(){
 void drawCar() {
     int x =taxiCol * CELL;
     int y = 800 - (taxiRow + 1) * CELL;
-    DrawSquare(x, y, CELL, colors[YELLOW]);
-    DrawSquare(x + 10, y + 10, 20, colors[LIGHT_BLUE]);
+    if(isYellowTaxi){
+        DrawSquare(x, y, CELL, colors[YELLOW]);
+    }else{
+        DrawSquare(x,y, CELL, colors[RED]);//agar red taxi ho toh red dikhao
+    }
+    DrawSquare(x + 10, y + 10, 20, colors[LIGHT_BLUE]);//window
 
+}
+
+void drawPassenger(){
+    if(hasPassenger)
+    return; //is function se wapis
+    //means aagr beth gaya toh road pe na dikhao
+    int x = passCol * CELL; //to convert columns into pixels
+    int y = 800 - (passRow + 1) * CELL;//rows ko pixels mai badlo and oopar se kitna duur hai wo btatta hai ..
+
+    //head
+    DrawCircle(x+20,y+30,8,colors[BLUE]);//total one cell is of 40 pixels
+
+    DrawLine(x+ 20,y+22,x+20,y+8,3,colors[BLUE]);//Body
+    DrawLine(x+20,y+8,x+12,y+0,2,colors[BLUE]); //left leg
+    DrawLine(x+20,y+8,x+28,y+0,2,colors[BLUE]); //right leg
+}
+
+void drawDestination(){ 
+    if(!hasPassenger)
+    return; // if no passenger then this function must return !
+
+    int x = destCol * CELL;
+    int y = 800 - (destRow + 1) * CELL; //converted them into pixels 
+
+    DrawSquare(x ,y ,CELL, colors[GREEN]); //destination appearance
+
+}
+
+int carHitPenalty(){
+    if(isYellowTaxi){
+        return 2; // yellow taxi ka penalty kam hai 
+    }else{
+        return 3; // red taxi ka penalty zyada hai
+    }
+}
+
+int obstacleHitPenalty(){
+    if(isYellowTaxi){
+        return 4; // yellow taxi ka penalty zyada hai 
+    }else{
+        return 2; // iska kam hai
+    }
 }
 void drawTraffic(){
     for(int i=0; i<3 ; i++){
@@ -230,6 +282,12 @@ void GameDisplay() {
    
     // Draw the player's car
     drawCar();
+
+    drawPassenger();
+
+
+    drawDestination();
+
     
 
     // Show everything on screen (do not remove this line)
@@ -248,9 +306,9 @@ void GameDisplay() {
 // ============================================================
 void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mouse ki jagha
                  
-    int newRow = taxiRow;
+    int newRow = taxiRow;// its basically the same as carX and carY but in terms of rows and columns
     int newCol = taxiCol;
-    if(key == GLUT_KEY_LEFT)
+    if(key == GLUT_KEY_LEFT)//agar left arrow press kiya toh column kam ho jaye ga
     newCol--; //column kam ho kam ho jaye ga
     if(key == GLUT_KEY_RIGHT)
     newCol++;
@@ -261,8 +319,16 @@ void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mou
     if(newRow >= 0 && newRow < ROWS && newCol >= 0 && newCol < COLS)
     if(board[newRow][newCol]==0){
         taxiRow = newRow;
-        taxiCol = newCol; //move only if there is neither the grid ends nor the building comes  
-    }glutPostRedisplay();
+        taxiCol = newCol; //move only if there is neither the grid ends nor the building comes 
+         
+    }
+    
+    if(hasPassenger && taxiRow == destRow && taxiCol == destCol){
+        hasPassenger = false; //passenger drop ho gaya
+        score += 10; 
+    }//score increase by 10
+        
+        glutPostRedisplay();//redraw the screen after the key press
 
 }
 
@@ -277,6 +343,28 @@ void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mou
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
 void PrintableKeys(unsigned char key, int x, int y) {
+
+    if(key == '1'){ // agar 1 press kiya toh yellow taxi dikhao
+        isYellowTaxi = true;
+        cout<<"Yellow Taxi Selected!"<<endl;
+    }
+    if(key == '2'){ // agar 2 press kiya toh red taxi dikhao
+        isYellowTaxi = false;
+        cout<<"Red Taxi Selected!"<<endl;
+    }
+
+    if(key == ' '){  //space
+        int distanceRow = taxiRow - passRow; //new variable introduced to calculate the distance between taxi and passenger
+        if(distanceRow<0) distanceRow = -distanceRow; //minus nhi hop skta distance
+        int distanceCol = taxiCol - passCol;
+        if(distanceCol<0) distanceCol = -distanceCol; //same as above 
+        if(distanceRow <= 1 && distanceCol <= 1 && !hasPassenger){ 
+            //agar taxi aur passenger ke beech mai 1 cell ka gap hai toh passenger uthao
+            hasPassenger = true;
+            
+}
+        
+    }
 
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
