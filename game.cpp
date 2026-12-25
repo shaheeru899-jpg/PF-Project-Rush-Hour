@@ -55,6 +55,9 @@ int board[20][20]; //20x20 board 0=road 1=building
 // The player's score (increases as the game progresses).
 int score = 0;
 
+int timerLeft = 180; // 3 minutes in seconds
+int timercount = 0; // Counts how many timer ticks have passed.
+
 int trafficSlow = 0; // Controls how often the demo car moves.
 
 // Controls which direction the demo car is moving.
@@ -263,18 +266,28 @@ void GameDisplay() {
 
     // Display the player's score in the top-left area
     DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
+    DrawString(600,800,"Time = " + Num2Str(timerLeft),colors[MISTY_ROSE]);
 
     //util.h includes DrawString function!
-    DrawString(400,800,"Lives =" + Num2Str(lives),colors[MISTY_ROSE]);//Num2Str = Number ko text(string) mai badal do!
     if(gameOver==true){
-        DrawString(350,450,"GAME OVER!",colors[RED]);
-        DrawString(300,400,"Final Score = " + Num2Str(score),colors[WHITE]);
+        if(score>=100){}
+        DrawString(350,450,"YOU WIN!",colors[GREEN]);}
+        else{
+        DrawString(350,450,"GAME OVER " ,colors[RED]);
         DrawString(280,350,"Press R to Restart",colors[YELLOW]);
         //The ending text will be appeared 
 
  }
 
     drawBoard();
+
+    if(gameOver==true){
+        if(score>=100){}
+        DrawString(350,450,"YOU WIN!",colors[GREEN]);}
+        else{
+        DrawString(350,450,"GAME OVER " ,colors[RED]);
+        DrawString(280,350,"Press R to Restart",colors[YELLOW]);
+        //The ending text will be appeared 
    
     // Draw the player's car
     drawCar();
@@ -402,12 +415,27 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // ============================================================
 void Timer(int unused) { //1secomd mai 10 baar ye function call hoga
 
+    if(!gameOver){
+
+    timercount++; // Increment the timer tick counter
+    if (timercount % 10 == 0) { // Every 10 timer ticks (1 second), decrement the timer
+        timerLeft--;
+        if (timerLeft <= 0) {
+            gameOver = true; // Set game over flag when timer reaches zero
+            cout << "TIME UP! Final Score = " << score << endl;
+        }
+        }
+    }
+    if(!gameOver){
+
     trafficSlow++; // Increment the slow counter
     if(trafficSlow < 3) { // Move traffic cars only every 3 timer ticks
         glutTimerFunc(100, Timer, 0); // Schedule the next Timer call
         return; // Exit early without moving traffic cars
     }
-    trafficSlow = 0; // Reset the slow counter 
+    trafficSlow = 0;} // Reset the slow counter 
+
+    if(!gameOver){
 
     for (int i = 0; i < 3; i++) {
     int nextRow = trafficRow[i] + 1; // agla dabba kaunsa hoga?
@@ -423,7 +451,7 @@ void Timer(int unused) { //1secomd mai 10 baar ye function call hoga
     else {
         trafficRow[i]++;
     }
-
+    
     // 3. Crash check 
     if (taxiRow == trafficRow[i] && taxiCol == trafficCol[i]) {
         score = score - carHitPenalty();
@@ -431,7 +459,7 @@ void Timer(int unused) { //1secomd mai 10 baar ye function call hoga
         trafficRow[i] = 0;
     }
 }
-
+    }
     
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
