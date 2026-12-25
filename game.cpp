@@ -55,6 +55,8 @@ int board[20][20]; //20x20 board 0=road 1=building
 // The player's score (increases as the game progresses).
 int score = 0;
 
+int trafficSlow = 0; // Controls how often the demo car moves.
+
 // Controls which direction the demo car is moving.
 // true  -> moving left
 // false -> moving right
@@ -62,6 +64,8 @@ int score = 0;
 // --- Day 4 - Traffic Cars ---
 int trafficX[3] = {200 , 500 , 800}; //left , middle4 , right
 int trafficY[3] = {900 , 1200 , 1000}; // one by one 1200 would be in last
+int trafficRow[3] = {0,0,0}; // 3 traffic cars sab se oopar se start hongi
+int trafficCol[3] = {2,9,16};
 int trafficSpeed = 15; // pixles 
 int lives = 3; // lives in game
 bool gameOver = false; // if it becomes true game would end.
@@ -150,6 +154,24 @@ void drawCar() {
 
 }
 
+//for random passenger spawn
+
+void spawnNewPass(){
+    // jb tk road na mily dubara try kro
+    do
+    {
+       passRow = GetRandInRange(0, 19); //random row keliye
+       passCol = GetRandInRange(0, 19); //random column keliye
+    } while (board[passRow][passCol] != 0); //agar road nahi hai toh dobara try kro
+
+    // for random desti
+    do{
+        destRow = GetRandInRange(0,19);
+        destCol = GetRandInRange(0,19);
+    } while (board[destRow][destCol] != 0);
+}
+    
+
 void drawPassenger(){
     if(hasPassenger)
     return; //is function se wapis
@@ -192,43 +214,17 @@ int obstacleHitPenalty(){
     }
 }
 void drawTraffic(){
+    int trafficColors[3] = {BLUE , GREEN , PURPLE};
     for(int i=0; i<3 ; i++){
-        // same as we draw the car in drawcar() like body , roof , windows and tiers.
+        int x = trafficCol[i] * CELL;
+        int y = 800 - (trafficRow[i] + 1) * CELL;
+        DrawSquare(x,y,CELL,colors[trafficColors[i]]); //traffic cars are BLUE , GREEN , and PURPLE in color
+        DrawSquare(x + 10, y + 10, 20, colors[WHITE]); //window of traffic cars
         
-        DrawSquare(trafficX[i],trafficY[i], 60 ,colors[RED]);//Main body
-        DrawSquare(trafficX[i] + 10 , trafficY[i] + 55 , 40 , colors[RED]);//Roof
-        DrawSquare(trafficX[i] + 15 , trafficY[i] + 60 , 30, colors[WHITE]);//wimdow
-        DrawSquare(trafficX[i] + 5 , trafficY[i] - 5, 12 , colors[BLACK]); //wheels
-        DrawSquare(trafficX[i] + 43, trafficY[i] - 5 , 12 , colors[BLACK]);
 
     }
 }
-void moveTraffic(){
-    if (gameOver==true){
-        return; // means all traffic and everything restored
-    }
-    for(int i = 0; i < 3; i++){
-        trafficY[i] -= trafficSpeed; // neeechy aaty  jana
-        if (trafficY[i] < -70) {  // again restoration of the traffic
-            trafficY[i] = 900 + (i*200);
-            score += 1; // score will also be increased by one!
-        }
-        if (carX < trafficX[i] + 60 && carX + 60 > trafficX[i] &&
-    carY < trafficY[i] + 60 && carY + 60 > trafficY[i]) {// collision.. 
-            cout<< "CRASH!" << endl; // carx=left , carx+60=right means dono conditions jb true hongi tb collision ho jaye gi.
-            lives -= 1; //aik life bhi kam
-            cout<<"Lives left = " << lives << endl; // lives decreased by one.
-            carX = 400;
-            carY = 100;
-            trafficY[i] = 900;
-            if(lives<=0){
-                gameOver=true; // game khatam
-                cout<<" GAME OVER! Final score = "<<score<<endl; // Game Over displayed!
-                
-            }
-        }
-    }
-}
+
 
 
 // ============================================================
@@ -283,6 +279,8 @@ void GameDisplay() {
     // Draw the player's car
     drawCar();
 
+    drawTraffic();
+
     drawPassenger();
 
 
@@ -326,6 +324,7 @@ void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mou
     if(hasPassenger && taxiRow == destRow && taxiCol == destCol){
         hasPassenger = false; //passenger drop ho gaya
         score += 10; 
+        spawnNewPass(); //new passenger spawn ho jaye ga
     }//score increase by 10
         
         glutPostRedisplay();//redraw the screen after the key press
@@ -362,7 +361,12 @@ void PrintableKeys(unsigned char key, int x, int y) {
             //agar taxi aur passenger ke beech mai 1 cell ka gap hai toh passenger uthao
             hasPassenger = true;
             
-}
+}else if(taxiRow == destRow && taxiCol == destCol && hasPassenger){
+            //agar taxi aur destination ke beech mai 1 cell ka gap hai toh passenger drop kro
+            hasPassenger = false;
+            score += 10; //score increase by 10
+            spawnNewPass(); //new passenger spawn ho jaye ga
+        }
         
     }
 
@@ -375,19 +379,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (key == 'b' || key == 'B') {
         cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
     }
-    if(key == 'r' || key == 'R'){
-        if(gameOver == true){
-            score = 0;
-            lives = 3;
-            gameOver= false;
-            carX = 400;
-            carY = 100;
-            trafficY[0]=900;
-            trafficY[1]= 1200;
-            trafficY[2]= 1000;
-            cout<<"Game Restarted!"<<endl;
-         }
-    }
+    
 
     glutPostRedisplay();    // redraw the screen after the key press
 }
@@ -408,7 +400,37 @@ void PrintableKeys(unsigned char key, int x, int y) {
 //  Do NOT remove the glutTimerFunc call at the bottom –
 //  it schedules the next Timer call.
 // ============================================================
-void Timer(int unused) {
+void Timer(int unused) { //1secomd mai 10 baar ye function call hoga
+
+    trafficSlow++; // Increment the slow counter
+    if(trafficSlow < 3) { // Move traffic cars only every 3 timer ticks
+        glutTimerFunc(100, Timer, 0); // Schedule the next Timer call
+        return; // Exit early without moving traffic cars
+    }
+    trafficSlow = 0; // Reset the slow counter 
+
+    for (int i = 0; i < 3; i++) {
+    int nextRow = trafficRow[i] + 1; // agla dabba kaunsa hoga?
+
+    // 1. Agar agla dabba board se bahar hai YA building hai
+    if (nextRow >= 20 || board[nextRow][trafficCol[i]] == 1) {
+        trafficRow[i] = 0; // to wapis upar chale jao
+        do {
+            trafficCol[i] = GetRandInRange(0, 19);
+        } while (board[0][trafficCol[i]] != 0);
+    } 
+    // 2. Warna hi neeche jao
+    else {
+        trafficRow[i]++;
+    }
+
+    // 3. Crash check 
+    if (taxiRow == trafficRow[i] && taxiCol == trafficCol[i]) {
+        score = score - carHitPenalty();
+        cout << "CRASH! score = " << score << endl;
+        trafficRow[i] = 0;
+    }
+}
 
     
 
