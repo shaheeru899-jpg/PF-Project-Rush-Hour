@@ -60,19 +60,27 @@ int timercount = 0; // Counts how many timer ticks have passed.
 
 int trafficSlow = 0; // Controls how often the demo car moves.
 
+int trafficRow[10] = {0,0,0}; // 3 traffic cars sab se oopar se start hongi
+int trafficCol[10] = {2,9,16};
+
+int trafficDirection[10]={0,1,2}; //the cars will be increased by the end na isiliye [10] rakha hai
+//0=neeche , 1 = upar , 2 = left , 3 = right
+
+int activeCars = 3; // Number of traffic cars currently active on the screen., baad mai brhen gi
+
 // Controls which direction the demo car is moving.
 // true  -> moving left
 // false -> moving right
 
 // --- Day 4 - Traffic Cars ---
-int trafficX[3] = {200 , 500 , 800}; //left , middle4 , right
-int trafficY[3] = {900 , 1200 , 1000}; // one by one 1200 would be in last
-int trafficRow[3] = {0,0,0}; // 3 traffic cars sab se oopar se start hongi
-int trafficCol[3] = {2,9,16};
-int trafficSpeed = 15; // pixles 
+
 int lives = 3; // lives in game
 bool gameOver = false; // if it becomes true game would end.
 // if these two weren't added then game would never meet its end!!
+
+int gamestate = 0; // 0 = menu , 1 = playing , 2 = leaderboard
+// to add the another screen for leaderboard and menu
+//it is zero 0 in the start so menu will appear first
 
 
 // ============================================================
@@ -218,7 +226,7 @@ int obstacleHitPenalty(){
 }
 void drawTraffic(){
     int trafficColors[3] = {BLUE , GREEN , PURPLE};
-    for(int i=0; i<3 ; i++){
+    for(int i=0; i<activeCars ; i++){
         int x = trafficCol[i] * CELL;
         int y = 800 - (trafficRow[i] + 1) * CELL;
         DrawSquare(x,y,CELL,colors[trafficColors[i]]); //traffic cars are BLUE , GREEN , and PURPLE in color
@@ -269,37 +277,29 @@ void GameDisplay() {
     DrawString(600,800,"Time = " + Num2Str(timerLeft),colors[MISTY_ROSE]);
 
     //util.h includes DrawString function!
-    if(gameOver==true){
-        if(score>=100){}
-        DrawString(350,450,"YOU WIN!",colors[GREEN]);}
-        else{
-        DrawString(350,450,"GAME OVER " ,colors[RED]);
-        DrawString(280,350,"Press R to Restart",colors[YELLOW]);
-        //The ending text will be appeared 
+    
 
- }
+ 
 
     drawBoard();
 
-    if(gameOver==true){
-        if(score>=100){}
-        DrawString(350,450,"YOU WIN!",colors[GREEN]);}
-        else{
-        DrawString(350,450,"GAME OVER " ,colors[RED]);
-        DrawString(280,350,"Press R to Restart",colors[YELLOW]);
-        //The ending text will be appeared 
+    
    
     // Draw the player's car
     drawCar();
 
     drawTraffic();
-
     drawPassenger();
-
-
     drawDestination();
 
-    
+    if(gameOver == true) {
+        if(score >= 100) {
+            DrawString(350, 450, "YOU WIN!", colors[GREEN]);
+        } else {
+            DrawString(350, 450, "GAME OVER", colors[RED]);
+            DrawString(280, 350, "Press R to Restart", colors[YELLOW]);
+        }
+    }
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -383,6 +383,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
         
     }
 
+
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
         exit(0);
@@ -437,20 +438,63 @@ void Timer(int unused) { //1secomd mai 10 baar ye function call hoga
 
     if(!gameOver){
 
-    for (int i = 0; i < 3; i++) {
-    int nextRow = trafficRow[i] + 1; // agla dabba kaunsa hoga?
+    for (int i = 0; i < activeCars; i++) {
+    int nextRow = trafficRow[i]; 
+    int nextCol = trafficCol[i]; 
+    //two local variables that would be check the next pos bnefore the traffic car actually moves
 
-    // 1. Agar agla dabba board se bahar hai YA building hai
-    if (nextRow >= 20 || board[nextRow][trafficCol[i]] == 1) {
-        trafficRow[i] = 0; // to wapis upar chale jao
-        do {
-            trafficCol[i] = GetRandInRange(0, 19);
-        } while (board[0][trafficCol[i]] != 0);
-    } 
-    // 2. Warna hi neeche jao
-    else {
-        trafficRow[i]++;
+    //to check the direction of the car
+    if(trafficDirection[i] == 0){ //agar neeche ja rhi hai toh row increase hoga
+        nextRow++;
+    }else if(trafficDirection[i] == 1){ //agar upar ja rhi hai toh row decrease hoga
+        nextRow--;
+    }else if(trafficDirection[i] == 2){ //agar left ja rhi hai toh column decrease hoga
+        nextCol--;
+    }else if(trafficDirection[i] == 3){ //agar right ja rhi hai toh column increase hoga
+        nextCol++;
     }
+
+    //now we will check if the next position is valid or not
+
+   
+
+   if(nextRow < 0 || nextRow >= 20 || nextCol < 0 || nextCol >= 20 || board[nextRow][nextCol] == 1){
+    // 1. Pehle dekho, 4 taraf me se kaun kaunse raste khaali hain?
+    int validDirs[4];
+    int count = 0;
+
+    // Kya Neeche ja sakte hain?
+    if (trafficRow[i] + 1 < 20 && board[trafficRow[i]+1][trafficCol[i]] == 0) {
+        validDirs[count] = 0; count++;
+    }
+    // Kya Upar ja sakte hain?
+    if (trafficRow[i] - 1 >= 0 && board[trafficRow[i]-1][trafficCol[i]] == 0) {
+        validDirs[count] = 1; count++;
+    }
+    // Kya Left ja sakte hain?
+    if (trafficCol[i] - 1 >= 0 && board[trafficRow[i]][trafficCol[i]-1] == 0) {
+        validDirs[count] = 2; count++;
+    }
+    // Kya Right ja sakte hain?
+    if (trafficCol[i] + 1 < 20 && board[trafficRow[i]][trafficCol[i]+1] == 0) {
+        validDirs[count] = 3; count++;
+    }
+
+    // 2. Agar koi rasta khaali hai to usme se ek random chun lo
+    if (count > 0) {
+        int pick = GetRandInRange(0, count ); // count jitne raste hain, unme se ek
+        trafficDirection[i] = validDirs[pick];
+    }
+    // Agar count == 0 hai, matlab 4ro taraf band hai, to car wahi rukegi, ye bohot rare hai
+}
+else{
+    //raasta agar khaali hai toh ..
+    trafficRow[i] = nextRow;
+    trafficCol[i] = nextCol;
+
+    
+}
+
     
     // 3. Crash check 
     if (taxiRow == trafficRow[i] && taxiCol == trafficCol[i]) {
