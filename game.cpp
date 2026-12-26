@@ -42,8 +42,13 @@ const int COLS = 20; // 20 rows and 20 columns
 const int CELL = 40; //Each cell is of 40 pixles
 int taxiRow = 0; //Row of the taxi
 int taxiCol = 0; //Column of taxi means TOP-LEFT
-int passRow = 5;
-int passCol = 5; //location of passenger
+
+int passRow[5];
+int passCol[5]; //locations of passengers
+int passengerCount = 4; //total passengers in the game
+int pickedPassenger = -1; // initially no passenger is picked, -1 means no passenger is picked
+int dropCount = 0; // how many passengers dropped
+
 bool hasPassenger = false; //koi passenger betha hai ya nhi 
 bool isYellowTaxi = true; // initially taxi is yellow
 int destRow = 15;
@@ -167,35 +172,54 @@ void drawCar() {
 
 //for random passenger spawn
 
-void spawnNewPass(){
-    // jb tk road na mily dubara try kro
-    do
-    {
-       passRow = GetRandInRange(0, 19); //random row keliye
-       passCol = GetRandInRange(0, 19); //random column keliye
-    } while (board[passRow][passCol] != 0); //agar road nahi hai toh dobara try kro
+void spawnOnePassenger(int i){
+    bool bad;
+    do{
+        bad = false;
+        passRow[i] = GetRandInRange(0, 19);
+        passCol[i] = GetRandInRange(0, 19);
 
-    // for random desti
+        if(board[passRow[i]][passCol[i]] != 0) bad = true;
+        if(passRow[i] == taxiRow && passCol[i] == taxiCol) bad = true;
+
+        for(int j = 0; j < passengerCount; j++){
+            if(j != i && passRow[i] == passRow[j] && passCol[i] == passCol[j])
+                bad = true;
+        }
+        for(int j = 0; j < activeCars; j++){
+            if(passRow[i] == trafficRow[j] && passCol[i] == trafficCol[j])
+                bad = true;
+        }
+    } while(bad);
+}
+
+void spawnDestination(){
     do{
         destRow = GetRandInRange(0,19);
         destCol = GetRandInRange(0,19);
-    } while (board[destRow][destCol] != 0);
+    } while(board[destRow][destCol] != 0 ||
+            (destRow == taxiRow && destCol == taxiCol));
+}
+
+void spawnAllPassengers(){
+    for(int i = 0; i < passengerCount; i++)
+        spawnOnePassenger(i);
 }
     
 
 void drawPassenger(){
-    if(hasPassenger)
-    return; //is function se wapis
-    //means aagr beth gaya toh road pe na dikhao
-    int x = passCol * CELL; //to convert columns into pixels
-    int y = 800 - (passRow + 1) * CELL;//rows ko pixels mai badlo and oopar se kitna duur hai wo btatta hai ..
+    for(int i = 0; i < passengerCount; i++){
+        if(hasPassenger && i == pickedPassenger)
+            continue; // jo beth gaya, wo road pe na dikhe
 
-    //head
-    DrawCircle(x+20,y+30,8,colors[BLUE]);//total one cell is of 40 pixels
+        int x = passCol[i] * CELL;
+        int y = 800 - (passRow[i] + 1) * CELL;
 
-    DrawLine(x+ 20,y+22,x+20,y+8,3,colors[BLUE]);//Body
-    DrawLine(x+20,y+8,x+12,y+0,2,colors[BLUE]); //left leg
-    DrawLine(x+20,y+8,x+28,y+0,2,colors[BLUE]); //right leg
+        DrawCircle(x+20,y+30,8,colors[BLUE]);
+        DrawLine(x+20,y+22,x+20,y+8,3,colors[BLUE]);
+        DrawLine(x+20,y+8,x+12,y+0,2,colors[BLUE]);
+        DrawLine(x+20,y+8,x+28,y+0,2,colors[BLUE]);
+    }
 }
 
 void drawDestination(){ 
@@ -334,11 +358,7 @@ void NonPrintableKeys(int key, int x, int y) { //key -> arrows , x and y --> mou
          
     }
     
-    if(hasPassenger && taxiRow == destRow && taxiCol == destCol){
-        hasPassenger = false; //passenger drop ho gaya
-        score += 10; 
-        spawnNewPass(); //new passenger spawn ho jaye ga
-    }//score increase by 10
+
         
         glutPostRedisplay();//redraw the screen after the key press
 
@@ -365,24 +385,33 @@ void PrintableKeys(unsigned char key, int x, int y) {
         cout<<"Red Taxi Selected!"<<endl;
     }
 
-    if(key == ' '){  //space
-        int distanceRow = taxiRow - passRow; //new variable introduced to calculate the distance between taxi and passenger
-        if(distanceRow<0) distanceRow = -distanceRow; //minus nhi hop skta distance
-        int distanceCol = taxiCol - passCol;
-        if(distanceCol<0) distanceCol = -distanceCol; //same as above 
-        if(distanceRow <= 1 && distanceCol <= 1 && !hasPassenger){ 
-            //agar taxi aur passenger ke beech mai 1 cell ka gap hai toh passenger uthao
-            hasPassenger = true;
-            
-}else if(taxiRow == destRow && taxiCol == destCol && hasPassenger){
-            //agar taxi aur destination ke beech mai 1 cell ka gap hai toh passenger drop kro
-            hasPassenger = false;
-            score += 10; //score increase by 10
-            spawnNewPass(); //new passenger spawn ho jaye ga
-        }
-        
-    }
+    if(key == ' '){
+    if(!hasPassenger){
+        for(int i = 0; i < passengerCount; i++){
+            int distanceRow = taxiRow - passRow[i];
+            if(distanceRow < 0) distanceRow = -distanceRow;
+            int distanceCol = taxiCol - passCol[i];
+            if(distanceCol < 0) distanceCol = -distanceCol;
 
+            if(distanceRow <= 1 && distanceCol <= 1){
+                hasPassenger = true;
+                pickedPassenger = i;
+                spawnDestination();
+                cout << "Passenger " << i << " picked!" << endl;
+                break;
+            }
+        }
+    }
+    else if(taxiRow == destRow && taxiCol == destCol){
+        hasPassenger = false;
+        score += 10;
+        dropCount++;
+        cout << "Dropped! Score = " << score << endl;
+
+        spawnOnePassenger(pickedPassenger); // usi ki jagah naya passenger
+        pickedPassenger = -1;
+    }
+}
 
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
@@ -601,6 +630,8 @@ int main(int argc, char* argv[]) {
     glutTimerFunc(100, Timer, 0);           // start the timer (fires every 100 ms)
 
     makeBoard();
+
+    spawnAllPassengers(); //spawn all passengers at the start of the game
 
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
